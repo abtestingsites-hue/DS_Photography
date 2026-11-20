@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Studio Admin &amp; ERP | DS Photography Studio</title>
+  <meta name="description" content="Master Operations & Management Platform for DS Photography Studio. Full control over Enquiries, Bookings, Timelines, Payments, Production, and Galleries.">
+  <link rel="icon" type="image/png" href="./public/ds_logo_circle.png">
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,600&family=Montserrat:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            luxury: {
+              ivory: '#FAF8F5',
+              champagne: '#E8DFD8',
+              charcoal: '#121212',
+              noir: '#080808',
+              cardDark: '#141414',
+              gold: '#D4AF37',
+              goldLight: '#E5C467',
+              goldDark: '#997F25',
+              borderDark: '#222222'
+            }
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'serif'],
+            sans: ['Montserrat', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="./public/state.js"></script>
+
+  <style>
+    ::selection { background-color: #D4AF37; color: #000; }
+    body { background-color: #080808; color: #FAF8F5; font-family: 'Montserrat', sans-serif; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #080808; }
+    ::-webkit-scrollbar-thumb { background: #222; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #D4AF37; }
+    .sidebar-link.active { background: rgba(212, 175, 55, 0.12); color: #D4AF37; border-left: 3px solid #D4AF37; font-weight: 600; }
+    .admin-section { display: none; }
+    .admin-section.active { display: block; }
+  </style>
+</head>
+<body class="bg-luxury-noir text-luxury-ivory min-h-screen flex">
+
+  <!-- ================= SIDEBAR (Collapsible & Fixed) ================= -->
+  <aside id="admin-sidebar" class="w-64 bg-[#0d0d0d] border-r border-white/10 flex flex-col justify-between shrink-0 transition-all duration-300 z-30">
+    <div>
+      <!-- Studio Header Brand in Sidebar -->
+      <div class="h-20 border-b border-white/10 px-6 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full border border-luxury-gold/50 bg-black overflow-hidden flex items-center justify-center p-0.5">
+          <img src="./public/ds_logo_circle.png" alt="DS Logo" class="w-full h-full object-cover">
+        </div>
+        <div>
+          <span class="font-serif text-lg tracking-wider uppercase text-luxury-ivory font-medium">DS Studio</span>
+          <span class="text-[9px] uppercase tracking-widest text-luxury-gold block">Admin &bull; Director ERP</span>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="py-6 px-3 space-y-1 text-xs">
+        <button onclick="navAdmin('dashboard', this)" class="sidebar-link active w-full flex items-center gap-3 px-3 py-3 rounded-r text-luxury-champagne hover:text-white transition-colors">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Dashboard Overview</span>
+        </button>
+
+        <button onclick="navAdmin('enquiries', this)" class="sidebar-link w-full flex items-center justify-between px-3 py-3 rounded-r text-luxury-champagne hover:text-white transition-colors">
+          <div class="flex items-center gap-3">
+            <i data-lucide="inbox" class="w-4 h-4"></i>
+            <span>Enquiries</span>
+          </div>
+          <span id="badge-enq-count" class="bg-luxury-gold/20 text-luxury-gold px-1.5 py-0.5 rounded text-[10px] font-bold">4</span>
+        </button>
+
+        <button onclick="navAdmin('bookings', this)" class="sidebar-link w-full flex items-center gap-3 px-3 py-3 rounded-r text-luxury-champagne hover:text-white transition-colors">
+          <i data-lucide="calendar-check" class="w-4 h-4"></i>
+          <span>Bookings &amp; Contracts</span>
+        </button>
+
+        <button onclick="navAdmin('timelines', this)" class="sidebar-link w-full flex items-center gap-3 px-3 py-3 rounded-r text-luxury-champagne hover:text-white transition-colors">
+          <i data-lucide="git-commit" class="w-4 h-4"></i>
+          <span>Timeline Workflow</span>
+        </button>
+
+        <button onclick="navAdmin('payments', this)" class="sidebar-link w-full flex items-center gap-3 px-3 py-3 rounded-r text-luxury-champagne hover:text-white transition-colors">
+          <i data-lucide="credit-card" class="w-4 h-4"></i>
+          <span>Payments &amp; Ledger</span>
+        </button>
+
+        <button onclick="navAdmin('production', this)" class="sidebar-link w-full flex items-center gap-3 px-3 py-3 rounded-r text-luxury-champagne hover:text-white transition-colors">
+          <i data-lucide="film" class="w-4 h-4"></i>
+          <span>Production &amp; Editing</span>
+        </button>
+
+        <button onclick="navAdmin('galleries', this)" class="sidebar-link w-full flex items-center gap-3 px-3 py-3 rounded-r text-luxury-champagne hover:text-white transition-colors">
+          <i data-lucide="image" class="w-4 h-4"></i>
+          <span>Galleries &amp; Media</span>
+        </button>
+
+        <button onclick="navAdmin('staff', this)" class="sidebar-link w-full flex items-center gap-3 px-3 py-3 rounded-r text-luxury-champagne hover:text-white transition-colors">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>Staff &amp; Photographers</span>
+        </button>
+
+        <button onclick="navAdmin('reports', this)" class="sidebar-link w-full flex items-center gap-3 px-3 py-3 rounded-r text-luxury-champagne hover:text-white transition-colors">
+          <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+          <span>Revenue Analytics</span>
+        </button>
+
+        <button onclick="navAdmin('settings', this)" class="sidebar-link w-full flex items-center gap-3 px-3 py-3 rounded-r text-luxury-champagne hover:text-white transition-colors">
+          <i data-lucide="sliders" class="w-4 h-4"></i>
+          <span>Studio Settings</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom User Strip -->
+    <div class="p-4 border-t border-white/10 bg-[#0a0a0a] space-y-3">
+      <div class="flex items-center gap-3">
+        <img src="./public/images/about/founder.jpg" class="w-9 h-9 rounded-full object-cover border border-luxury-gold/50">
+        <div class="overflow-hidden">
+          <div class="text-xs font-semibold text-luxury-ivory truncate">Ganesh Sharma</div>
+          <div class="text-[10px] text-luxury-gold uppercase tracking-wider">Super Admin</div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between text-xs pt-1 border-t border-white/5">
+        <a href="portal.html" class="text-luxury-champagne/70 hover:text-luxury-gold flex items-center gap-1 text-[11px]">
+          <i data-lucide="external-link" class="w-3 h-3"></i> View Client Portal
+        </a>
+        <a href="index.html" class="text-luxury-champagne/70 hover:text-white text-[11px]">Website &rarr;</a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN CONTENT WRAPPER ================= -->
+  <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+    
+    <!-- Top Bar with Search & Quick Action Buttons -->
+    <header class="h-20 bg-[#0b0b0b] border-b border-white/10 px-6 sm:px-10 flex items-center justify-between sticky top-0 z-20">
+      <div class="flex items-center gap-4">
+        <button id="sidebar-toggle" class="p-2 text-luxury-champagne hover:text-white focus:outline-none">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="relative hidden sm:block w-72">
+          <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-luxury-champagne/50"></i>
+          <input type="text" placeholder="Search bookings, clients, phone..." class="w-full bg-[#161616] border border-white/10 pl-9 pr-4 py-2 text-xs text-luxury-ivory placeholder-white/30 focus:outline-none focus:border-luxury-gold">
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <!-- Quick Record Payment Modal Trigger -->
+        <button onclick="openModal('record-payment-modal')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 shadow">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Record Payment</span>
+        </button>
+
+        <!-- New Booking Button -->
+        <button onclick="navAdmin('enquiries')" class="px-3.5 py-2 bg-luxury-gold hover:bg-luxury-goldLight text-black text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 shadow">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">New Enquiry / Booking</span>
+        </button>
+      </div>
+    </header>
+
+
+    <!-- Content Area Container -->
+    <main class="p-6 sm:p-10 space-y-10 flex-1">
+
+      <!-- ================= 1. ADMIN DASHBOARD OVERVIEW ================= -->
+      <section id="sec-dashboard" class="admin-section active space-y-10">
+        
+        <div>
+          <span class="text-xs uppercase tracking-[0.25em] text-luxury-gold font-medium block">Executive Management</span>
+          <h2 class="font-serif text-3xl sm:text-4xl text-luxury-ivory font-normal">Real-Time Studio Analytics &amp; KPIs</h2>
+        </div>
+
+        <!-- KPI Grid: 12-Column Responsive -->
+        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-6">
+          <div class="bg-[#121212] p-5 border border-white/10 border-t-2 border-t-luxury-gold">
+            <div class="text-[10px] uppercase tracking-wider text-luxury-champagne/60">Total Enquiries</div>
+            <div class="font-serif text-3xl text-luxury-ivory mt-1">104</div>
+            <div class="text-[10px] text-luxury-gold mt-1">+8 This Week</div>
+          </div>
+
+          <div class="bg-[#121212] p-5 border border-white/10 border-t-2 border-t-luxury-gold">
+            <div class="text-[10px] uppercase tracking-wider text-luxury-champagne/60">Active Bookings</div>
+            <div class="font-serif text-3xl text-luxury-ivory mt-1" id="kpi-active-bookings">3</div>
+            <div class="text-[10px] text-emerald-400 mt-1">100% On Schedule</div>
+          </div>
+
+          <div class="bg-[#121212] p-5 border border-white/10 border-t-2 border-t-luxury-gold">
+            <div class="text-[10px] uppercase tracking-wider text-luxury-champagne/60">Upcoming Events</div>
+            <div class="font-serif text-3xl text-luxury-ivory mt-1">3</div>
+            <div class="text-[10px] text-luxury-champagne/60 mt-1">Next: Dec 19, 2026</div>
+          </div>
+
+          <div class="bg-[#121212] p-5 border border-white/10 border-t-2 border-t-emerald-500">
+            <div class="text-[10px] uppercase tracking-wider text-luxury-champagne/60">Total Revenue YTD</div>
+            <div class="font-serif text-3xl text-emerald-400 mt-1" id="kpi-total-revenue">₹6,70,000</div>
+            <div class="text-[10px] text-emerald-400/80 mt-1">Confirmed Invoiced</div>
+          </div>
+
+          <div class="bg-[#121212] p-5 border border-white/10 border-t-2 border-t-amber-500">
+            <div class="text-[10px] uppercase tracking-wider text-luxury-champagne/60">Pending Balance</div>
+            <div class="font-serif text-3xl text-amber-400 mt-1" id="kpi-pending-payments">₹2,00,000</div>
+            <div class="text-[10px] text-amber-400/80 mt-1">Due Before Shoot</div>
+          </div>
+
+          <div class="bg-[#121212] p-5 border border-white/10 border-t-2 border-t-luxury-gold">
+            <div class="text-[10px] uppercase tracking-wider text-luxury-champagne/60">Live Stream Setup</div>
+            <div class="font-serif text-3xl text-luxury-gold mt-1">4K Ready</div>
+            <div class="text-[10px] text-luxury-champagne/60 mt-1">YouTube Multi-Cam</div>
+          </div>
+        </div>
+
+        <!-- 2-Column Split: Active Enquiries vs Active Project Workload -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          
+          <!-- Recent Inbound Enquiries (7 Cols) -->
+          <div class="lg:col-span-7 bg-[#121212] border border-white/10 p-6 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-white/10">
+              <h3 class="font-serif text-xl text-luxury-ivory">Recent Inbound Enquiries</h3>
+              <button onclick="navAdmin('enquiries')" class="text-xs text-luxury-gold hover:underline">View All &rarr;</button>
+            </div>
+            
+            <div class="space-y-3" id="dash-enquiries-list">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <!-- Production & Staff Allocation (5 Cols) -->
+          <div class="lg:col-span-5 bg-[#121212] border border-white/10 p-6 space-y-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between pb-3 border-b border-white/10">
+                <h3 class="font-serif text-xl text-luxury-ivory">Production Status</h3>
+                <button onclick="navAdmin('production')" class="text-xs text-luxury-gold hover:underline">Manage &rarr;</button>
+              </div>
+
+              <div class="space-y-4 pt-3" id="dash-production-list">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+
+            <!-- Quick Sync State Button -->
+            <div class="pt-4 border-t border-white/10 flex items-center justify-between text-xs text-luxury-champagne/60">
+              <span>Studio Engine v2.5</span>
+              <button onclick="DS_STORE.reset(); location.reload();" class="text-red-400 hover:underline">Reset Demo State</button>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- ================= 2. ENQUIRY MANAGEMENT ================= -->
+      <section id="sec-enquiries" class="admin-section space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
+          <div>
+            <span class="text-xs uppercase tracking-[0.25em] text-luxury-gold font-medium block">Lead Pipeline</span>
+            <h2 class="font-serif text-3xl text-luxury-ivory">Inbound Website Enquiries</h2>
+          </div>
+          <button onclick="openModal('add-enquiry-modal')" class="px-4 py-2 bg-luxury-gold text-black font-semibold text-xs uppercase tracking-wider flex items-center gap-2">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add Manual Enquiry
+          </button>
+        </div>
+
+        <div class="bg-[#121212] border border-white/10 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-white/5 uppercase tracking-widest text-[10px] text-luxury-champagne/60 border-b border-white/10">
+                <tr>
+                  <th class="p-4">Lead ID</th>
+                  <th class="p-4">Customer</th>
+                  <th class="p-4">Event &amp; Venue</th>
+                  <th class="p-4">Celebration Date</th>
+                  <th class="p-4">Est. Budget</th>
+                  <th class="p-4">Status</th>
+                  <th class="p-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/5 text-luxury-champagne/90" id="admin-enquiries-table">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ================= 3. BOOKINGS MANAGEMENT ================= -->
+      <section id="sec-bookings" class="admin-section space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
+          <div>
+            <span class="text-xs uppercase tracking-[0.25em] text-luxury-gold font-medium block">Confirmed Commissions</span>
+            <h2 class="font-serif text-3xl text-luxury-ivory">Master Bookings &amp; Contracts</h2>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6" id="admin-bookings-list">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
+
+      <!-- ================= 4. TIMELINE WORKFLOW MANAGEMENT ================= -->
+      <section id="sec-timelines" class="admin-section space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
+          <div>
+            <span class="text-xs uppercase tracking-[0.25em] text-luxury-gold font-medium block">Client Journey Control</span>
+            <h2 class="font-serif text-3xl text-luxury-ivory">Master 17-Stage Project Timeline</h2>
+            <p class="text-xs text-luxury-champagne/70 font-light mt-1">Changes made here instantly reflect in the couple's Client Portal.</p>
+          </div>
+        </div>
+
+        <div class="bg-[#121212] border border-white/10 p-6 space-y-4" id="admin-timeline-stages-list">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
+
+      <!-- ================= 5. PAYMENTS & LEDGER ================= -->
+      <section id="sec-payments" class="admin-section space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
+          <div>
+            <span class="text-xs uppercase tracking-[0.25em] text-luxury-gold font-medium block">Financial Transactions</span>
+            <h2 class="font-serif text-3xl text-luxury-ivory">Payments, Invoices &amp; Balances</h2>
+          </div>
+          <button onclick="openModal('record-payment-modal')" class="px-4 py-2 bg-emerald-600 text-white font-semibold text-xs uppercase tracking-wider flex items-center gap-2">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> Record New Payment
+          </button>
+        </div>
+
+        <div class="bg-[#121212] border border-white/10 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-white/5 uppercase tracking-widest text-[10px] text-luxury-champagne/60 border-b border-white/10">
+                <tr>
+                  <th class="p-4">Receipt No</th>
+                  <th class="p-4">Booking</th>
+                  <th class="p-4">Date</th>
+                  <th class="p-4">Amount</th>
+                  <th class="p-4">Payment Method</th>
+                  <th class="p-4">Status</th>
+                  <th class="p-4">Notes</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/5 text-luxury-champagne/90" id="admin-payments-table">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ================= 6. PRODUCTION & POST-PROCESSING ================= -->
+      <section id="sec-production" class="admin-section space-y-6">
+        <div class="pb-6 border-b border-white/10">
+          <span class="text-xs uppercase tracking-[0.25em] text-luxury-gold font-medium block">Creative Operations</span>
+          <h2 class="font-serif text-3xl text-luxury-ivory">Production &amp; Post-Processing Pipeline</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="admin-production-grid">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
+
+      <!-- ================= 7. GALLERIES & MEDIA ================= -->
+      <section id="sec-galleries" class="admin-section space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
+          <div>
+            <span class="text-xs uppercase tracking-[0.25em] text-luxury-gold font-medium block">Digital Assets</span>
+            <h2 class="font-serif text-3xl text-luxury-ivory">Client &amp; Portfolio Gallery Management</h2>
+          </div>
+          <button onclick="alert('File uploader initialized. Choose RAW or JPEG files to upload to Cloudflare / AWS S3.');" class="px-4 py-2 bg-luxury-gold text-black font-semibold text-xs uppercase tracking-wider flex items-center gap-2">
+            <i data-lucide="upload" class="w-4 h-4"></i> Upload New Photos
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4" id="admin-gallery-grid">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
+
+      <!-- ================= 8. STAFF & PHOTOGRAPHERS ================= -->
+      <section id="sec-staff" class="admin-section space-y-6">
+        <div class="pb-6 border-b border-white/10">
+          <span class="text-xs uppercase tracking-[0.25em] text-luxury-gold font-medium block">Talent Management</span>
+          <h2 class="font-serif text-3xl text-luxury-ivory">Studio Photographers, Editors &amp; Engineers</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="admin-staff-grid">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
+
+      <!-- ================= 9. REVENUE ANALYTICS & REPORTS ================= -->
+      <section id="sec-reports" class="admin-section space-y-6">
+        <div class="pb-6 border-b border-white/10">
+          <span class="text-xs uppercase tracking-[0.25em] text-luxury-gold font-medium block">Business Intelligence</span>
+          <h2 class="font-serif text-3xl text-luxury-ivory">Financial &amp; Operational Reports</h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-[#121212] p-6 border border-white/10 space-y-3">
+            <h4 class="font-serif text-xl text-luxury-ivory">Enquiry Conversion Ratio</h4>
+            <div class="font-serif text-4xl text-luxury-gold">78.5%</div>
+            <p class="text-xs text-luxury-champagne/70 font-light">Highest conversion from Instagram (@ds_photography_trichy) and direct wedding planner referrals.</p>
+          </div>
+
+          <div class="bg-[#121212] p-6 border border-white/10 space-y-3">
+            <h4 class="font-serif text-xl text-luxury-ivory">Average Commission Value</h4>
+            <div class="font-serif text-4xl text-emerald-400">₹2,85,000</div>
+            <p class="text-xs text-luxury-champagne/70 font-light">Driven by 4K YouTube Live Streaming and multi-day royal wedding packages.</p>
+          </div>
+
+          <div class="bg-[#121212] p-6 border border-white/10 space-y-3">
+            <h4 class="font-serif text-xl text-luxury-ivory">Guest Instant Sharing Adoption</h4>
+            <div class="font-serif text-4xl text-luxury-gold">94.2%</div>
+            <p class="text-xs text-luxury-champagne/70 font-light">Over 1,200 wedding attendees downloaded high-res photos within 15 minutes of rituals.</p>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ================= 10. STUDIO SETTINGS ================= -->
+      <section id="sec-settings" class="admin-section space-y-6">
+        <div class="pb-6 border-b border-white/10">
+          <span class="text-xs uppercase tracking-[0.25em] text-luxury-gold font-medium block">Global Configuration</span>
+          <h2 class="font-serif text-3xl text-luxury-ivory">Studio Profile &amp; Contact Settings</h2>
+        </div>
+
+        <div class="bg-[#121212] border border-white/10 p-8 max-w-3xl space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-luxury-champagne mb-2">Studio Name</label>
+              <input type="text" value="DS Photography Studio" class="w-full bg-[#181818] border border-white/10 p-3 text-xs text-luxury-ivory focus:border-luxury-gold focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-luxury-champagne mb-2">Primary Phone / WhatsApp</label>
+              <input type="text" value="99426 19744" class="w-full bg-[#181818] border border-white/10 p-3 text-xs text-luxury-ivory focus:border-luxury-gold focus:outline-none">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-luxury-champagne mb-2">Flagship Location</label>
+            <input type="text" value="Kattur, Trichy, Tamil Nadu - 620019" class="w-full bg-[#181818] border border-white/10 p-3 text-xs text-luxury-ivory focus:border-luxury-gold focus:outline-none">
+          </div>
+
+          <button onclick="alert('Studio settings updated successfully.');" class="px-6 py-3 bg-luxury-gold text-black font-semibold uppercase tracking-wider text-xs hover:bg-luxury-goldLight transition-colors">
+            Save Studio Settings
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+
+  <!-- ================= RECORD PAYMENT MODAL ================= -->
+  <div id="record-payment-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[#141414] border border-luxury-gold/40 p-6 sm:p-8 max-w-lg w-full space-y-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-4 border-b border-white/10">
+        <h3 class="font-serif text-2xl text-luxury-ivory">Record Client Payment</h3>
+        <button onclick="closeModal('record-payment-modal')" class="text-luxury-champagne hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form id="record-payment-form" onsubmit="handleRecordPayment(event)" class="space-y-4">
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-luxury-champagne mb-1.5">Booking *</label>
+          <select id="pay-booking" class="w-full bg-[#1c1c1c] border border-white/15 p-3 text-xs text-luxury-ivory focus:border-luxury-gold focus:outline-none">
+            <option value="BK-2026-089">BK-2026-089: Radhika &amp; Vikram Singhania (Remaining: ₹2,00,000)</option>
+            <option value="BK-2026-077">BK-2026-077: Suresh &amp; Swathi Kumar (Fully Paid)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-luxury-champagne mb-1.5">Amount (₹) *</label>
+          <input type="number" id="pay-amount" required placeholder="50000" class="w-full bg-[#1c1c1c] border border-white/15 p-3 text-xs text-luxury-ivory focus:border-luxury-gold focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-luxury-champagne mb-1.5">Payment Method *</label>
+          <select id="pay-method" class="w-full bg-[#1c1c1c] border border-white/15 p-3 text-xs text-luxury-ivory focus:border-luxury-gold focus:outline-none">
+            <option value="Bank Transfer (NEFT/RTGS)">Bank Transfer (NEFT/RTGS)</option>
+            <option value="UPI / GPay">UPI / GPay (99426 19744)</option>
+            <option value="Cash Deposit">Cash Deposit at Studio</option>
+            <option value="Card Payment">Credit / Debit Card</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-luxury-champagne mb-1.5">Description / Title</label>
+          <input type="text" id="pay-title" placeholder="e.g. Pre-Shoot Installment" class="w-full bg-[#1c1c1c] border border-white/15 p-3 text-xs text-luxury-ivory focus:border-luxury-gold focus:outline-none">
+        </div>
+
+        <button type="submit" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold uppercase tracking-wider text-xs transition-colors">
+          Confirm &amp; Issue Official Receipt
+        </button>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- ================= JAVASCRIPT LOGIC ================= -->
+  <script>
+    lucide.createIcons();
+
+    function navAdmin(secId, clickedBtn) {
+      document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+
+      const target = document.getElementById('sec-' + secId);
+      if (target) target.classList.add('active');
+
+      if (clickedBtn) {
+        clickedBtn.classList.add('active');
+      } else {
+        document.querySelectorAll('.sidebar-link').forEach(btn => {
+          if (btn.innerText.toLowerCase().includes(secId)) btn.classList.add('active');
+        });
+      }
+      lucide.createIcons();
+    }
+
+    // Modal controls
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    }
+
+    // Render Dashboard KPIs & Data
+    function renderAdminDashboard() {
+      const state = DS_STORE.get();
+
+      // Enquiries count badge
+      const badge = document.getElementById('badge-enq-count');
+      if (badge) badge.innerText = state.enquiries.length;
+
+      // Dashboard Enquiries preview
+      const enqList = document.getElementById('dash-enquiries-list');
+      if (enqList) {
+        enqList.innerHTML = state.enquiries.slice(0, 3).map(enq => `
+          <div class="p-3 bg-black/40 border border-white/5 flex items-center justify-between">
+            <div>
+              <div class="font-serif text-base text-luxury-ivory">${enq.name}</div>
+              <div class="text-[11px] text-luxury-champagne/60">${enq.eventType} &bull; ${enq.eventDate}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 border ${enq.status === 'New' ? 'bg-luxury-gold/20 text-luxury-gold border-luxury-gold/40' : 'bg-white/10 text-white/70 border-white/10'}">${enq.status}</span>
+              ${enq.status !== 'Converted' ? `
+                <button onclick="convertEnquiry('${enq.id}')" class="px-2.5 py-1 bg-luxury-gold text-black font-semibold text-[10px] uppercase hover:bg-luxury-goldLight" title="Convert to Confirmed Booking">Convert</button>
+              ` : `<span class="text-[10px] text-emerald-400 font-medium">Booked</span>`}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Dashboard Production preview
+      const prodList = document.getElementById('dash-production-list');
+      if (prodList) {
+        prodList.innerHTML = state.productionTasks.map(tsk => `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium text-luxury-ivory">${tsk.project}</span>
+              <span class="text-luxury-gold font-mono">${tsk.progress}%</span>
+            </div>
+            <div class="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+              <div class="bg-luxury-gold h-full" style="width: ${tsk.progress}%"></div>
+            </div>
+            <div class="text-[10px] text-luxury-champagne/60 flex items-center justify-between">
+              <span>Stage: ${tsk.stage}</span>
+              <span>Lead: ${tsk.assignee}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Enquiries Table
+      const enqTable = document.getElementById('admin-enquiries-table');
+      if (enqTable) {
+        enqTable.innerHTML = state.enquiries.map(enq => `
+          <tr class="hover:bg-white/5">
+            <td class="p-4 font-mono text-luxury-gold">${enq.id}</td>
+            <td class="p-4">
+              <div class="font-semibold text-luxury-ivory">${enq.name}</div>
+              <div class="text-[10px] text-luxury-champagne/60">${enq.phone} &bull; ${enq.email}</div>
+            </td>
+            <td class="p-4">
+              <div>${enq.eventType}</div>
+              <div class="text-[10px] text-luxury-champagne/60">${enq.venue}</div>
+            </td>
+            <td class="p-4">${enq.eventDate}</td>
+            <td class="p-4 font-mono">${enq.budget}</td>
+            <td class="p-4">
+              <span class="px-2 py-0.5 rounded text-[10px] uppercase tracking-wider font-medium border ${enq.status === 'New' ? 'bg-luxury-gold/20 text-luxury-gold border-luxury-gold/30' : (enq.status === 'Converted' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-white/10 text-white/60 border-white/10')}">${enq.status}</span>
+            </td>
+            <td class="p-4 text-right">
+              ${enq.status !== 'Converted' ? `
+                <button onclick="convertEnquiry('${enq.id}')" class="px-3 py-1 bg-luxury-gold text-black text-[10px] font-semibold uppercase tracking-wider hover:bg-luxury-goldLight">Convert to Booking</button>
+              ` : `
+                <a href="portal.html" class="text-luxury-gold hover:underline text-[11px]">View Portal &rarr;</a>
+              `}
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Bookings List
+      const bookList = document.getElementById('admin-bookings-list');
+      if (bookList) {
+        bookList.innerHTML = state.bookings.map(b => `
+          <div class="bg-[#121212] border border-white/10 p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="space-y-1">
+              <div class="flex items-center gap-3">
+                <span class="font-mono text-xs text-luxury-gold">${b.id}</span>
+                <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 border bg-emerald-500/20 text-emerald-400 border-emerald-500/30">${b.status}</span>
+              </div>
+              <h3 class="font-serif text-2xl text-luxury-ivory">${b.clientName}</h3>
+              <p class="text-xs text-luxury-champagne/70">${b.packageName} &bull; ${b.eventDates} &bull; ${b.venue}</p>
+              <div class="text-[11px] text-luxury-champagne/60 pt-1">
+                <strong>Assigned Lead:</strong> ${b.assignedLead} | <strong>Editor:</strong> ${b.assignedEditor}
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+              <div class="text-left sm:text-right">
+                <div class="text-xs text-luxury-champagne/60 uppercase">Package Investment</div>
+                <div class="font-serif text-2xl text-luxury-ivory">₹${b.totalPrice.toLocaleString('en-IN')}</div>
+                <div class="text-[11px] text-emerald-400">Paid: ₹${b.paidAmount.toLocaleString('en-IN')} (${b.paymentStatus})</div>
+              </div>
+              <div class="flex flex-col gap-2">
+                <a href="portal.html" class="px-4 py-2 border border-luxury-gold text-luxury-gold hover:bg-luxury-gold hover:text-black transition-colors text-xs uppercase tracking-wider text-center">Open Portal</a>
+                <button onclick="openModal('record-payment-modal')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white transition-colors text-xs uppercase tracking-wider">Add Payment</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Timeline Stages Admin Control
+      const stagesList = document.getElementById('admin-timeline-stages-list');
+      if (stagesList) {
+        stagesList.innerHTML = state.timelineStages.map(stg => `
+          <div class="p-4 bg-black/40 border border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-4">
+              <span class="font-serif text-lg text-luxury-gold/50">${stg.id < 10 ? '0' + stg.id : stg.id}</span>
+              <div>
+                <h4 class="font-serif text-lg text-luxury-ivory font-medium">${stg.title}</h4>
+                <p class="text-xs text-luxury-champagne/60 font-light">${stg.desc}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <select onchange="updateStageStatus(${stg.id}, this.value)" class="bg-[#181818] border border-white/15 px-3 py-1.5 text-xs text-luxury-ivory focus:border-luxury-gold focus:outline-none">
+                <option value="completed" ${stg.status === 'completed' ? 'selected' : ''}>Completed</option>
+                <option value="current" ${stg.status === 'current' ? 'selected' : ''}>In Progress (Active)</option>
+                <option value="upcoming" ${stg.status === 'upcoming' ? 'selected' : ''}>Upcoming</option>
+              </select>
+              <button onclick="editStageDate(${stg.id})" class="text-xs text-luxury-champagne hover:text-luxury-gold"><i data-lucide="calendar" class="w-4 h-4"></i></button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Payments Table
+      const payTable = document.getElementById('admin-payments-table');
+      if (payTable) {
+        payTable.innerHTML = state.payments.map(p => `
+          <tr class="hover:bg-white/5">
+            <td class="p-4 font-mono text-luxury-gold">${p.receiptNo}</td>
+            <td class="p-4 font-medium text-luxury-ivory">${p.bookingId}</td>
+            <td class="p-4">${p.date || ('Due: ' + p.dueDate)}</td>
+            <td class="p-4 font-serif text-base text-luxury-ivory">₹${p.amount.toLocaleString('en-IN')}</td>
+            <td class="p-4">${p.method}</td>
+            <td class="p-4"><span class="px-2 py-0.5 rounded text-[10px] uppercase font-medium ${p.status === 'Paid' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-luxury-gold/20 text-luxury-gold border border-luxury-gold/30'}">${p.status}</span></td>
+            <td class="p-4 text-luxury-champagne/60">${p.notes}</td>
+          </tr>
+        `).join('');
+      }
+
+      // Staff Grid
+      const staffGrid = document.getElementById('admin-staff-grid');
+      if (staffGrid) {
+        staffGrid.innerHTML = state.staff.map(s => `
+          <div class="bg-[#121212] border border-white/10 p-5 space-y-2">
+            <div class="text-[10px] uppercase tracking-wider text-luxury-gold font-medium">${s.role}</div>
+            <h4 class="font-serif text-xl text-luxury-ivory">${s.name}</h4>
+            <div class="text-xs text-luxury-champagne/70">${s.experience} &bull; ${s.phone}</div>
+            <div class="pt-3 border-t border-white/10 flex items-center justify-between text-[11px]">
+              <span class="text-emerald-400">${s.availability}</span>
+              <span class="text-luxury-champagne/50">${s.activeProjects} Projects</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Gallery Grid
+      const galGrid = document.getElementById('admin-gallery-grid');
+      if (galGrid) {
+        galGrid.innerHTML = state.clientGallery.map(g => `
+          <div class="aspect-square bg-black overflow-hidden relative group border border-white/10">
+            <img src="${g.src}" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center p-2 text-center transition-opacity text-xs">
+              <span class="font-medium text-white">${g.title}</span>
+              <span class="text-[10px] text-luxury-gold mt-1">${g.category}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      lucide.createIcons();
+    }
+
+    // Convert Enquiry to Confirmed Booking
+    function convertEnquiry(enqId) {
+      if (confirm(`Convert enquiry ${enqId} into a Confirmed Booking with activated Client Portal?`)) {
+        const newBooking = DS_STORE.convertEnquiryToBooking(enqId);
+        if (newBooking) {
+          alert(`Successfully created Booking ${newBooking.id} for ${newBooking.clientName}! Client Portal is now active.`);
+          renderAdminDashboard();
+        }
+      }
+    }
+
+    // Update Stage status
+    function updateStageStatus(stageId, newStatus) {
+      DS_STORE.updateTimelineStage(stageId, { status: newStatus });
+      alert(`Timeline stage ${stageId} updated to "${newStatus}". Couple's portal updated instantly.`);
+      renderAdminDashboard();
+    }
+
+    function editStageDate(stageId) {
+      const newDate = prompt('Enter updated completion or scheduled date:');
+      if (newDate) {
+        DS_STORE.updateTimelineStage(stageId, { date: newDate });
+        renderAdminDashboard();
+      }
+    }
+
+    // Handle Payment form submission
+    function handleRecordPayment(e) {
+      e.preventDefault();
+      const bookingId = document.getElementById('pay-booking').value;
+      const amount = document.getElementById('pay-amount').value;
+      const method = document.getElementById('pay-method').value;
+      const title = document.getElementById('pay-title').value || 'Studio Installment';
+
+      const rec = DS_STORE.recordPayment({ bookingId, amount, method, title });
+      closeModal('record-payment-modal');
+      alert(`Payment of ₹${Number(amount).toLocaleString('en-IN')} recorded successfully! Receipt ${rec.receiptNo} generated.`);
+      renderAdminDashboard();
+    }
+
+    // Sidebar toggle
+    document.getElementById('sidebar-toggle').addEventListener('click', () => {
+      document.getElementById('admin-sidebar').classList.toggle('-ml-64');
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAdminDashboard();
+      lucide.createIcons();
+    });
+
+    window.addEventListener('ds_state_updated', () => {
+      renderAdminDashboard();
+    });
+  </script>
+</body>
+</html>

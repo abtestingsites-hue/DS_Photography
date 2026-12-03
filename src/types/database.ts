@@ -56,6 +56,7 @@ export interface Booking {
   booking_number: string;
   customer_id: string;
   enquiry_id?: string;
+  quotation_id?: string;
   package_id?: string;
   event_type: string;
   booking_date: string;
@@ -112,6 +113,7 @@ export interface Payment {
   id: string;
   booking_id: string;
   customer_id?: string;
+  installment_id?: string;
   receipt_number: string;
   amount: number;
   payment_method: 'Cash' | 'UPI' | 'Bank Transfer' | 'Card' | 'Other';
@@ -119,6 +121,80 @@ export interface Payment {
   payment_status: 'Pending' | 'Partially Paid' | 'Paid' | 'Overdue' | 'Refunded';
   title?: string;
   notes?: string;
+}
+
+export interface QuotationLineItem {
+  id: string;
+  title: string;
+  description?: string;
+  category: 'package' | 'addon' | 'custom';
+  quantity: number;
+  unit_price: number;
+  total: number;
+}
+
+export type QuotationStatus = 'Draft' | 'Sent' | 'Revision Requested' | 'Accepted' | 'Expired';
+
+export interface Quotation {
+  id: string;
+  quotation_number: string;
+  enquiry_id: string;
+  package_id?: string;
+  customer_name: string;
+  customer_email?: string;
+  customer_phone?: string;
+  event_type: string;
+  event_date?: string;
+  venue?: string;
+  line_items: QuotationLineItem[];
+  subtotal: number;
+  discount_amount: number;
+  discount_reason?: string;
+  final_amount: number;
+  valid_until?: string;
+  notes?: string;
+  status: QuotationStatus;
+  client_feedback?: string;
+  share_token: string;
+  approved_at?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface PaymentInstallment {
+  id: string;
+  booking_id: string;
+  installment_name: string;
+  amount: number;
+  due_date?: string;
+  status: 'Pending' | 'Paid' | 'Overdue';
+  paid_at?: string;
+  created_at?: string;
+}
+
+export type PaymentPlanMode = 'full' | 'advance' | 'installments' | 'pending';
+
+export interface ConvertBookingInstallmentInput {
+  installment_name: string;
+  amount: number;
+  due_date?: string;
+}
+
+export interface ConvertBookingPayload {
+  package_id?: string;
+  quotation_id?: string;
+  event_type?: string;
+  event_dates?: string;
+  venue?: string;
+  assigned_team?: string;
+  live_stream_url?: string;
+  internal_notes?: string;
+  total_amount: number;
+  payment_mode: PaymentPlanMode;
+  initial_paid_amount: number;
+  payment_method: 'Cash' | 'UPI' | 'Bank Transfer' | 'Card' | 'Other';
+  payment_title?: string;
+  installments?: ConvertBookingInstallmentInput[];
 }
 
 export interface GalleryImage {

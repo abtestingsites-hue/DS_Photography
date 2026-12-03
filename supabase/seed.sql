@@ -5,12 +5,12 @@
 -- 1. PROFILES
 INSERT INTO public.profiles (id, full_name, email, phone, role, title, avatar)
 VALUES
-    ('a0000000-0000-0000-0000-000000000001', 'Ganesh Sharma', 'admin@dsphotography.com', '99426 19744', 'SUPER_ADMIN', 'Founder & Creative Director', './public/images/about/founder.jpg'),
-    ('a0000000-0000-0000-0000-000000000002', 'Radhika & Vikram Singhania', 'client@singhania.com', '+91 98765 43210', 'CLIENT', 'Patron', './public/images/gallery/g6.jpg'),
-    ('a0000000-0000-0000-0000-000000000003', 'Arjun K.', 'photographer@dsphotography.com', '99426 19745', 'PHOTOGRAPHER', 'Principal Lead Photographer', './public/images/services/portrait.jpg'),
-    ('a0000000-0000-0000-0000-000000000004', 'Priya Sundaram', 'editor@dsphotography.com', '99426 19746', 'EDITOR', 'Senior Colorist & Album Designer', './public/images/about/founder.jpg'),
-    ('a0000000-0000-0000-0000-000000000005', 'Karthik Raja', 'karthik@dsphotography.com', '99426 19747', 'PHOTOGRAPHER', 'Senior Cinematographer & Drone Pilot', './public/images/services/cinematography.jpg'),
-    ('a0000000-0000-0000-0000-000000000006', 'Vignesh Murugan', 'vignesh@dsphotography.com', '99426 19748', 'MANAGER', 'Live Streaming & Broadcast Engineer', './public/images/services/livestream.jpg')
+    ('a0000000-0000-0000-0000-000000000001', 'Ganesh Sharma', 'admin@dsphotography.com', '99426 19744', 'SUPER_ADMIN', 'Founder & Creative Director', '/images/about/founder.jpg'),
+    ('a0000000-0000-0000-0000-000000000002', 'Radhika & Vikram Singhania', 'client@singhania.com', '+91 98765 43210', 'CLIENT', 'Patron', '/images/gallery/g6.jpg'),
+    ('a0000000-0000-0000-0000-000000000003', 'Arjun K.', 'photographer@dsphotography.com', '99426 19745', 'PHOTOGRAPHER', 'Principal Lead Photographer', '/images/services/portrait.jpg'),
+    ('a0000000-0000-0000-0000-000000000004', 'Priya Sundaram', 'editor@dsphotography.com', '99426 19746', 'EDITOR', 'Senior Colorist & Album Designer', '/images/about/founder.jpg'),
+    ('a0000000-0000-0000-0000-000000000005', 'Karthik Raja', 'karthik@dsphotography.com', '99426 19747', 'PHOTOGRAPHER', 'Senior Cinematographer & Drone Pilot', '/images/services/cinematography.jpg'),
+    ('a0000000-0000-0000-0000-000000000006', 'Vignesh Murugan', 'vignesh@dsphotography.com', '99426 19748', 'MANAGER', 'Live Streaming & Broadcast Engineer', '/images/services/livestream.jpg')
 ON CONFLICT (id) DO NOTHING;
 
 -- 2. STAFF DIRECTORY
@@ -25,14 +25,14 @@ ON CONFLICT (id) DO NOTHING;
 -- 3. PACKAGES (Core Services & Festive Offers)
 INSERT INTO public.packages (id, package_code, name, category, description, pricing, offer_pricing, included_services, image_url, badge)
 VALUES
-    ('c0000000-0000-0000-0000-000000000001', 'PKG-ROYAL', 'Imperial Heritage 4K Suite', 'Weddings', 'Comprehensive multi-day wedding coverage documenting intricate rituals, candid emotional tears, family heritage, and celebratory dances with multi-camera mastery.', 450000, 380000, '["Full Crew 4K Cinematography", "Instant Photo Sharing Free", "YouTube 4K Live Broadcast", "Hand-Bound Italian Leather Album", "Master Drone Cinematography"]'::jsonb, './public/images/services/wedding.jpg', 'Signature'),
-    ('c0000000-0000-0000-0000-000000000002', 'PKG-MATERNITY', 'Divine Motherhood Special', 'Maternity', 'Celebrate the divine transition into motherhood. Studio & comfortable home sessions, professional makeup included, and custom digital gown transformation editing.', 70000, 35000, '["50% Special Discount", "Professional Makeup Artist Included", "Home and Studio Sessions", "High-End Digital Gown Retouching", "Archival Mini Photobook"]'::jsonb, './public/images/services/maternity.jpg', '50% OFF'),
-    ('c0000000-0000-0000-0000-000000000003', 'PKG-INSTANT', 'Instant Guest Photo Sharing Kiosk', 'Tech', 'Photo eduthacha... Phone-ku vandhacha! Guests receive high-res photos on mobile phones instantaneously via QR scan or AI face recognition.', 45000, 0, '["Real-Time Delivery", "AI Facial Recognition", "Instant Social Media Sharing", "Complimentary with Wedding Packages"]'::jsonb, './public/images/services/photosharing.jpg', 'Exclusive Tech'),
-    ('c0000000-0000-0000-0000-000000000004', 'PKG-LIVESTREAM', 'YouTube 4K Multi-Camera Broadcast', 'Live Stream', 'Buffer-free, high-definition multi-camera live streaming for Weddings, Receptions, Birthdays, and Corporate Conferences so loved ones worldwide never miss a moment.', 50000, 42000, '["Buffer-Free 1080p / 4K Broadcast", "Multi-Camera Audio Switching", "Global Family Reach", "Private Cloud Recording Link"]'::jsonb, './public/images/services/livestream.jpg', '4K Broadcast'),
-    ('c0000000-0000-0000-0000-000000000005', 'PKG-NEWBORN', 'Newborn & Little Smiles', 'Kids', 'Gentle, temperature-controlled studio shoots with sanitized designer props, mythological themes, and candid smiles.', 40000, 32000, '["Sanitized Designer Props", "Mythological Themes", "Safe & Warm Studio Setup", "Keepsake Accordion Album"]'::jsonb, './public/images/services/newborn.jpg', 'Newborn'),
-    ('c0000000-0000-0000-0000-000000000006', 'PKG-PREWED', 'Pre-Wedding & Love Stories', 'Pre-Wedding', 'Stylized couple sessions set in bespoke architectural monuments, misty coastlines, or ancestral estates with styling direction.', 85000, 75000, '["Full Day Destination Shoot", "Styling & Moodboard Direction", "Cinematic Music Teaser (4K)", "Drone Establishing Shots"]'::jsonb, './public/images/services/prewedding.jpg', 'Editorial'),
-    ('c0000000-0000-0000-0000-000000000007', 'PKG-FILMS', 'Cinematic Wedding Films', 'Motion Film', 'Cinema-grade Hollywood cameras, aerial drone artistry, studio sound recording, and bespoke musical scores.', 120000, 95000, '["Teaser + Feature Film", "4K HDR Master Color Science", "High Fidelity Audio Mastering", "Digital Vault Access"]'::jsonb, './public/images/services/cinematography.jpg', 'Motion Film'),
-    ('c0000000-0000-0000-0000-000000000008', 'PKG-RITUALS', 'Sacred Rituals & Temple Weddings', 'Traditional', 'Deep expertise in South Indian wedding rituals documented with religious sanctity and respect.', 160000, 140000, '["Traditional Muhurtham Coverage", "Silent Shutter Prime Lenses", "Family Heritage Portraits", "Deluxe Velvet Heirloom Album"]'::jsonb, './public/images/services/editorial.jpg', 'Tradition')
+    ('c0000000-0000-0000-0000-000000000001', 'PKG-ROYAL', 'Imperial Heritage 4K Suite', 'Weddings', 'Comprehensive multi-day wedding coverage documenting intricate rituals, candid emotional tears, family heritage, and celebratory dances with multi-camera mastery.', 450000, 380000, '["Full Crew 4K Cinematography", "Instant Photo Sharing Free", "YouTube 4K Live Broadcast", "Hand-Bound Italian Leather Album", "Master Drone Cinematography"]'::jsonb, '/images/services/wedding.jpg', 'Signature'),
+    ('c0000000-0000-0000-0000-000000000002', 'PKG-MATERNITY', 'Divine Motherhood Special', 'Maternity', 'Celebrate the divine transition into motherhood. Studio & comfortable home sessions, professional makeup included, and custom digital gown transformation editing.', 70000, 35000, '["50% Special Discount", "Professional Makeup Artist Included", "Home and Studio Sessions", "High-End Digital Gown Retouching", "Archival Mini Photobook"]'::jsonb, '/images/services/maternity.jpg', '50% OFF'),
+    ('c0000000-0000-0000-0000-000000000003', 'PKG-INSTANT', 'Instant Guest Photo Sharing Kiosk', 'Tech', 'Photo eduthacha... Phone-ku vandhacha! Guests receive high-res photos on mobile phones instantaneously via QR scan or AI face recognition.', 45000, 0, '["Real-Time Delivery", "AI Facial Recognition", "Instant Social Media Sharing", "Complimentary with Wedding Packages"]'::jsonb, '/images/services/photosharing.jpg', 'Exclusive Tech'),
+    ('c0000000-0000-0000-0000-000000000004', 'PKG-LIVESTREAM', 'YouTube 4K Multi-Camera Broadcast', 'Live Stream', 'Buffer-free, high-definition multi-camera live streaming for Weddings, Receptions, Birthdays, and Corporate Conferences so loved ones worldwide never miss a moment.', 50000, 42000, '["Buffer-Free 1080p / 4K Broadcast", "Multi-Camera Audio Switching", "Global Family Reach", "Private Cloud Recording Link"]'::jsonb, '/images/services/livestream.jpg', '4K Broadcast'),
+    ('c0000000-0000-0000-0000-000000000005', 'PKG-NEWBORN', 'Newborn & Little Smiles', 'Kids', 'Gentle, temperature-controlled studio shoots with sanitized designer props, mythological themes, and candid smiles.', 40000, 32000, '["Sanitized Designer Props", "Mythological Themes", "Safe & Warm Studio Setup", "Keepsake Accordion Album"]'::jsonb, '/images/services/newborn.jpg', 'Newborn'),
+    ('c0000000-0000-0000-0000-000000000006', 'PKG-PREWED', 'Pre-Wedding & Love Stories', 'Pre-Wedding', 'Stylized couple sessions set in bespoke architectural monuments, misty coastlines, or ancestral estates with styling direction.', 85000, 75000, '["Full Day Destination Shoot", "Styling & Moodboard Direction", "Cinematic Music Teaser (4K)", "Drone Establishing Shots"]'::jsonb, '/images/services/prewedding.jpg', 'Editorial'),
+    ('c0000000-0000-0000-0000-000000000007', 'PKG-FILMS', 'Cinematic Wedding Films', 'Motion Film', 'Cinema-grade Hollywood cameras, aerial drone artistry, studio sound recording, and bespoke musical scores.', 120000, 95000, '["Teaser + Feature Film", "4K HDR Master Color Science", "High Fidelity Audio Mastering", "Digital Vault Access"]'::jsonb, '/images/services/cinematography.jpg', 'Motion Film'),
+    ('c0000000-0000-0000-0000-000000000008', 'PKG-RITUALS', 'Sacred Rituals & Temple Weddings', 'Traditional', 'Deep expertise in South Indian wedding rituals documented with religious sanctity and respect.', 160000, 140000, '["Traditional Muhurtham Coverage", "Silent Shutter Prime Lenses", "Family Heritage Portraits", "Deluxe Velvet Heirloom Album"]'::jsonb, '/images/services/editorial.jpg', 'Tradition')
 ON CONFLICT (id) DO NOTHING;
 
 -- 4. CUSTOMERS
@@ -85,12 +85,12 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.gallery_images (gallery_id, storage_path, title, category, metadata, sort_order)
 VALUES
-    ('90000000-0000-0000-0000-000000000001', './public/images/services/prewedding.jpg', 'Pre-Wedding Sunset Reverie', 'Pre-Wedding', '{"resolution": "45.7 MP RAW", "lens": "85mm f/1.4 Art"}'::jsonb, 1),
-    ('90000000-0000-0000-0000-000000000001', './public/images/gallery/g6.jpg', 'Bridal Kanchipuram Silk Elegance', 'Bridal Portraits', '{"resolution": "45.7 MP RAW", "lens": "50mm f/1.2 L"}'::jsonb, 2),
-    ('90000000-0000-0000-0000-000000000001', './public/images/gallery/g1.jpg', 'Royal Mandapam Lighting Scout', 'Ceremony Prep', '{"resolution": "45.7 MP RAW", "lens": "24-70mm f/2.8 GM"}'::jsonb, 3),
-    ('90000000-0000-0000-0000-000000000001', './public/images/gallery/g8.jpg', 'Intricate Temple Jewelry & Henna', 'Details', '{"resolution": "45.7 MP RAW", "lens": "105mm f/2.8 Macro"}'::jsonb, 4),
-    ('90000000-0000-0000-0000-000000000001', './public/images/gallery/g7.jpg', 'Sunset Walk by the Riverfront', 'Pre-Wedding', '{"resolution": "45.7 MP RAW", "lens": "35mm f/1.4"}'::jsonb, 5),
-    ('90000000-0000-0000-0000-000000000001', './public/images/gallery/g10.jpg', 'Emotional Blessing from Grandfather', 'Family Moments', '{"resolution": "45.7 MP RAW", "lens": "70-200mm f/2.8"}'::jsonb, 6)
+    ('90000000-0000-0000-0000-000000000001', '/images/services/prewedding.jpg', 'Pre-Wedding Sunset Reverie', 'Pre-Wedding', '{"resolution": "45.7 MP RAW", "lens": "85mm f/1.4 Art"}'::jsonb, 1),
+    ('90000000-0000-0000-0000-000000000001', '/images/gallery/g6.jpg', 'Bridal Kanchipuram Silk Elegance', 'Bridal Portraits', '{"resolution": "45.7 MP RAW", "lens": "50mm f/1.2 L"}'::jsonb, 2),
+    ('90000000-0000-0000-0000-000000000001', '/images/gallery/g1.jpg', 'Royal Mandapam Lighting Scout', 'Ceremony Prep', '{"resolution": "45.7 MP RAW", "lens": "24-70mm f/2.8 GM"}'::jsonb, 3),
+    ('90000000-0000-0000-0000-000000000001', '/images/gallery/g8.jpg', 'Intricate Temple Jewelry & Henna', 'Details', '{"resolution": "45.7 MP RAW", "lens": "105mm f/2.8 Macro"}'::jsonb, 4),
+    ('90000000-0000-0000-0000-000000000001', '/images/gallery/g7.jpg', 'Sunset Walk by the Riverfront', 'Pre-Wedding', '{"resolution": "45.7 MP RAW", "lens": "35mm f/1.4"}'::jsonb, 5),
+    ('90000000-0000-0000-0000-000000000001', '/images/gallery/g10.jpg', 'Emotional Blessing from Grandfather', 'Family Moments', '{"resolution": "45.7 MP RAW", "lens": "70-200mm f/2.8"}'::jsonb, 6)
 ON CONFLICT (id) DO NOTHING;
 
 -- 10. ALBUM PROJECTS & PAGES
@@ -101,9 +101,9 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.album_pages (album_id, page_number, title, preview_path, approval_status, customer_comments)
 VALUES
-    ('80000000-0000-0000-0000-000000000001', 1, 'Spread 01: The Sacred Inception', './public/images/gallery/g1.jpg', 'Approved', 'Love the monochrome tone on the left page. Perfect layout!'),
-    ('80000000-0000-0000-0000-000000000001', 2, 'Spread 02: Adornment & Heritage Weaves', './public/images/gallery/g8.jpg', 'Revision Requested', 'Could we swap the secondary photo with the close-up of my grandmother placing the necklace?'),
-    ('80000000-0000-0000-0000-000000000001', 3, 'Spread 03: The Vow by the River', './public/images/services/prewedding.jpg', 'Pending', NULL)
+    ('80000000-0000-0000-0000-000000000001', 1, 'Spread 01: The Sacred Inception', '/images/gallery/g1.jpg', 'Approved', 'Love the monochrome tone on the left page. Perfect layout!'),
+    ('80000000-0000-0000-0000-000000000001', 2, 'Spread 02: Adornment & Heritage Weaves', '/images/gallery/g8.jpg', 'Revision Requested', 'Could we swap the secondary photo with the close-up of my grandmother placing the necklace?'),
+    ('80000000-0000-0000-0000-000000000001', 3, 'Spread 03: The Vow by the River', '/images/services/prewedding.jpg', 'Pending', NULL)
 ON CONFLICT (id) DO NOTHING;
 
 -- 11. PRODUCTION TASKS

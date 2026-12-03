@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { 
   Bookmark, 
   Calendar, 
@@ -17,50 +18,173 @@ import {
   FileCheck, 
   CheckCircle, 
   LogOut,
-  Shield
+  User,
+  Bell,
+  Menu,
+  GitCommit,
+  LayoutDashboard,
+  Image as ImageIcon,
+  X
 } from 'lucide-react';
 import { dsApi } from '../../services/api';
-import type { Booking, TimelineStage, EventSchedule, GalleryImage, AlbumSpread, Payment } from '../../types/database';
+import { downloadQuotationDocument, openQuotationPdfPrint } from '../../utils/quotationDocument';
+import { useAuthStore } from '../../stores/authStore';
+import type { Booking, TimelineStage, EventSchedule, GalleryImage, AlbumSpread, Payment, PaymentInstallment, Quotation } from '../../types/database';
 
 export const ClientPortalPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'overview' | 'timeline' | 'schedule' | 'gallery' | 'album' | 'payments' | 'documents'>('overview');
+  const { subpage, bookingId } = useParams();
+  const navigate = useNavigate();
+  const { currentUser, logout } = useAuthStore();
+
+  const [activeTab, setActiveTab] = useState<'overview' | 'timeline' | 'schedule' | 'gallery' | 'album' | 'payments' | 'documents' | 'notifications' | 'profile'>('overview');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [copiedStream, setCopiedStream] = useState(false);
   const [booking, setBooking] = useState<Booking | null>(null);
   const [timeline, setTimeline] = useState<TimelineStage[]>([]);
   const [events, setEvents] = useState<EventSchedule[]>([]);
   const [gallery, setGallery] = useState<GalleryImage[]>([]);
   const [albumSpreads, setAlbumSpreads] = useState<AlbumSpread[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [installments, setInstallments] = useState<PaymentInstallment[]>([]);
+  const [approvedQuotation, setApprovedQuotation] = useState<Quotation | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Load first booking from Supabase
+  // Client Installment Payment Modal State
+  const [installmentModalOpen, setInstallmentModalOpen] = useState(false);
+  const [payInstallmentId, setPayInstallmentId] = useState('');
+  const [payAmount, setPayAmount] = useState('');
+  const [payMethod, setPayMethod] = useState<'UPI' | 'Bank Transfer' | 'Card' | 'Cash'>('UPI');
+  const [payRef, setPayRef] = useState('');
+  const [paySubmitting, setPaySubmitting] = useState(false);
+  const [payMessage, setPayMessage] = useState('');
+
+  // Sync route param with active tab
   useEffect(() => {
-    async function loadData() {
-      try {
-        const bookings = await dsApi.getBookings();
-        if (bookings.length > 0) {
-          const b = bookings[0];
-          setBooking(b);
-          const [tStages, evts, imgs, spreads, pays] = await Promise.all([
-            dsApi.getTimelineStages(b.id),
-            dsApi.getEvents(b.id),
-            dsApi.getGalleryImages(),
-            dsApi.getAlbumSpreads(),
-            dsApi.getPayments(b.id)
-          ]);
-          setTimeline(tStages);
-          setEvents(evts);
-          setGallery(imgs);
-          setAlbumSpreads(spreads);
-          setPayments(pays);
+    if (subpage === 'bookings' || !subpage) setActiveTab('overview');
+    else if (subpage === 'timeline') setActiveTab('timeline');
+    else if (subpage === 'events') setActiveTab('schedule');
+    else if (subpage === 'gallery') setActiveTab('gallery');
+    else if (subpage === 'albums') setActiveTab('album');
+    else if (subpage === 'payments') setActiveTab('payments');
+    else if (subpage === 'documents') setActiveTab('documents');
+    else if (subpage === 'notifications') setActiveTab('notifications');
+    else if (subpage === 'profile') setActiveTab('profile');
+  }, [subpage]);
+
+  // Load data from Supabase
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const bookings = await dsApi.getBookings();
+      if (bookings.length > 0) {
+        let target: Booking | undefined;
+        if (bookingId) {
+          target = bookings.find(b => b.booking_number === bookingId || b.id === bookingId);
         }
-      } catch (err) {
-        console.error('Error loading client portal data:', err);
-      } finally {
-        setLoading(false);
+        if (!target && currentUser?.role === 'CLIENT') {
+          target = bookings.find(
+            b => b.customer?.email?.toLowerCase() === currentUser.email.toLowerCase()
+          );
+        }
+        if (!target) {
+          target = bookings[0];
+        }
+        setBooking(target);
+        const [tStages, evts, imgs, spreads, pays, insts, quotes] = await Promise.all([
+          dsApi.getTimelineStages(target.id),
+          dsApi.getEvents(target.id),
+          dsApi.getGalleryImages(target.id),
+          dsApi.getAlbumSpreads(target.id),
+          dsApi.getPayments(target.id),
+          dsApi.getInstallments(target.id).catch(() => []),
+          target.enquiry_id || target.quotation_id
+            ? dsApi.getQuotations(target.enquiry_id).catch(() => [])
+            : Promise.resolve([])
+        ]);
+        setTimeline(tStages);
+        setEvents(evts);
+        setGallery(imgs);
+        setAlbumSpreads(spreads);
+        setPayments(pays);
+        setInstallments(insts);
+        const matchedQuote =
+          quotes.find((q) => q.id === target?.quotation_id) ||
+          quotes.find((q) => q.status === 'Accepted') ||
+          quotes[0] ||
+          null;
+        setApprovedQuotation(matchedQuote);
+      } else {
+        setBooking(null);
       }
+    } catch (err) {
+      console.error('Error loading client portal data:', err);
+      setLoadError('Unable to connect to the studio vault right now. Please try again.');
+    } finally {
+      setLoading(false);
     }
+  }, [bookingId, currentUser?.email, currentUser?.role]);
+
+  useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
+
+  const openInstallmentModal = (inst?: PaymentInstallment) => {
+    const outstanding = Math.max(0, Number(booking?.total_amount || 0) - Number(booking?.paid_amount || 0));
+    const firstPending = inst || installments.find((i) => i.status !== 'Paid');
+    setPayInstallmentId(firstPending?.id || '');
+    setPayAmount(String(firstPending ? firstPending.amount : outstanding));
+    setPayMethod('UPI');
+    setPayRef('');
+    setPayMessage('');
+    setInstallmentModalOpen(true);
+  };
+
+  const handleClientInstallmentPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!booking) return;
+    const amountNum = Number(payAmount || 0);
+    if (amountNum <= 0) {
+      setPayMessage('Please enter a valid payment amount.');
+      return;
+    }
+    setPaySubmitting(true);
+    setPayMessage('');
+    try {
+      const selectedInst = installments.find((i) => i.id === payInstallmentId);
+      await dsApi.recordPayment({
+        booking_id: booking.id,
+        customer_id: booking.customer_id,
+        installment_id: payInstallmentId || undefined,
+        amount: amountNum,
+        payment_method: payMethod,
+        title: selectedInst ? selectedInst.installment_name : 'Client Portal Installment',
+        notes: payRef.trim() ? `Ref: ${payRef.trim()}` : 'Submitted via Client Portal'
+      });
+      setInstallmentModalOpen(false);
+      await loadData();
+    } catch (err) {
+      console.error(err);
+      setPayMessage('Unable to process payment right now. Please try again.');
+    } finally {
+      setPaySubmitting(false);
+    }
+  };
+
+  const handleTabChange = (tab: typeof activeTab) => {
+    setActiveTab(tab);
+    const suffix = bookingId ? `/${bookingId}` : '';
+    if (tab === 'overview') navigate(`/client-portal/bookings${suffix}`);
+    else if (tab === 'timeline') navigate(`/client-portal/timeline${suffix}`);
+    else if (tab === 'schedule') navigate(`/client-portal/events${suffix}`);
+    else if (tab === 'gallery') navigate(`/client-portal/gallery${suffix}`);
+    else if (tab === 'album') navigate(`/client-portal/albums${suffix}`);
+    else if (tab === 'payments') navigate(`/client-portal/payments${suffix}`);
+    else if (tab === 'documents') navigate(`/client-portal/documents${suffix}`);
+    else if (tab === 'notifications') navigate(`/client-portal/notifications${suffix}`);
+    else if (tab === 'profile') navigate(`/client-portal/profile${suffix}`);
+  };
 
   const handleApproveSpread = async (spreadId: string) => {
     try {
@@ -89,6 +213,35 @@ export const ClientPortalPage: React.FC = () => {
     }
   };
 
+  const handleCopyStreamLink = async () => {
+    const url = booking?.live_stream_url || 'https://youtube.com/live/ds-radhika-vikram-2026';
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      }
+      setCopiedStream(true);
+      setTimeout(() => setCopiedStream(false), 2500);
+    } catch {
+      alert(`Live Stream URL: ${url}`);
+    }
+  };
+
+  const triggerTextDownload = (filename: string, content: string) => {
+    try {
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      alert(`Prepared ${filename}`);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-luxury-noir flex items-center justify-center text-luxury-gold font-serif text-xl">
@@ -97,89 +250,194 @@ export const ClientPortalPage: React.FC = () => {
     );
   }
 
-  return (
-    <div className="min-h-screen bg-luxury-noir text-luxury-ivory flex flex-col font-sans">
-      {/* TOP CLIENT STRIP */}
-      <div className="bg-[#0f0f0f] border-b border-white/10 py-2.5 px-4 sm:px-8 text-xs flex items-center justify-between">
+  if (loadError) {
+    return (
+      <div className="min-h-screen bg-luxury-noir text-luxury-ivory flex flex-col items-center justify-center p-6 text-center space-y-4">
+        <p className="font-serif text-2xl text-luxury-gold">Client Portal Connection Issue</p>
+        <p className="text-xs text-luxury-champagne/70 max-w-md">{loadError}</p>
         <div className="flex items-center gap-3">
-          <a href="/" className="flex items-center gap-2 text-luxury-champagne hover:text-luxury-gold transition-colors">
-            <span>&larr; Return to Public Website</span>
-          </a>
-          <span className="text-white/20">|</span>
-          <span className="text-luxury-champagne/60 hidden sm:inline">Trichy's No.1 Photography Studio Client Suite</span>
-        </div>
-
-        <div className="flex items-center gap-4 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span className="text-luxury-champagne/90">{booking?.customer?.full_name || 'Radhika & Vikram Singhania'}</span>
-            <span className="text-[10px] bg-luxury-gold/20 text-luxury-gold px-2 py-0.5 rounded border border-luxury-gold/40 uppercase">Patron</span>
-          </div>
-          <a href="/admin" className="hidden md:inline-flex items-center gap-1.5 text-luxury-gold/80 hover:text-luxury-gold text-[11px] uppercase tracking-wider underline">
-            <Shield className="w-3.5 h-3.5" /> Switch to Admin ERP
-          </a>
-          <a href="/" className="text-luxury-champagne/60 hover:text-red-400 text-xs flex items-center gap-1">
-            <LogOut className="w-3.5 h-3.5" /> Sign Out
-          </a>
+          <button
+            onClick={loadData}
+            className="px-5 py-2.5 bg-luxury-gold text-black text-xs font-semibold uppercase tracking-wider hover:bg-luxury-goldLight"
+          >
+            Retry Connection
+          </button>
+          <Link to="/" className="px-5 py-2.5 border border-white/20 text-xs uppercase tracking-wider hover:border-luxury-gold">
+            Return Home
+          </Link>
         </div>
       </div>
+    );
+  }
 
-      {/* PORTAL HEADER */}
-      <header className="glass-nav border-b border-white/10 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-20">
-            <div className="flex items-center gap-4">
-              <div className="w-11 h-11 rounded-full overflow-hidden border border-luxury-gold/50 bg-black flex items-center justify-center p-0.5">
-                <img src="/public/ds_logo_circle.png" alt="DS Logo" className="w-full h-full object-cover" />
-              </div>
-              <div>
-                <h1 className="font-serif text-xl tracking-[0.15em] uppercase text-luxury-ivory font-medium">DS Photography</h1>
-                <span className="text-[9px] uppercase tracking-[0.25em] text-luxury-gold block">
-                  Private Client Portal • Booking {booking?.booking_number || 'BK-2026-089'}
+  if (!booking) {
+    return (
+      <div className="min-h-screen bg-luxury-noir text-luxury-ivory flex flex-col items-center justify-center p-6 text-center space-y-4">
+        <p className="font-serif text-2xl text-luxury-gold">No Active Booking Found</p>
+        <p className="text-xs text-luxury-champagne/70 max-w-md">
+          We could not locate an active booking linked to {currentUser?.email || 'your account'}.
+        </p>
+        <div className="flex items-center gap-3">
+          {currentUser?.role !== 'CLIENT' && (
+            <Link to="/studio-admin" className="px-5 py-2.5 bg-luxury-gold text-black text-xs font-semibold uppercase tracking-wider">
+              Back to Studio Admin
+            </Link>
+          )}
+          <button
+            onClick={() => { logout(); navigate('/login'); }}
+            className="px-5 py-2.5 border border-white/20 text-xs uppercase tracking-wider hover:border-luxury-gold"
+          >
+            Switch Account
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const totalStages = timeline.length || 17;
+  const completedStages = timeline.filter(s => s.status === 'completed').length;
+  const currentStage = timeline.find(s => s.status === 'current');
+  const progressPercent = timeline.length > 0 ? Math.round((completedStages / totalStages) * 100) : 0;
+
+  const nextEventDate = events
+    .map(e => e.event_date ? new Date(e.event_date) : null)
+    .filter((d): d is Date => d !== null && !Number.isNaN(d.getTime()) && d.getTime() > Date.now())
+    .sort((a, b) => a.getTime() - b.getTime())[0];
+  const diffMs = nextEventDate ? Math.max(0, nextEventDate.getTime() - Date.now()) : null;
+  const countdownDays = diffMs !== null ? Math.floor(diffMs / (1000 * 60 * 60 * 24)) : null;
+  const countdownHours = diffMs !== null ? Math.floor((diffMs / (1000 * 60 * 60)) % 24) : null;
+  const countdownMins = diffMs !== null ? Math.floor((diffMs / (1000 * 60)) % 60) : null;
+
+  return (
+    <div className="bg-[#080808] text-luxury-ivory min-h-screen flex font-sans">
+      {/* LEFT SIDEBAR (Matches Studio Admin UI) */}
+      <aside className={`${sidebarOpen ? 'w-64' : 'w-20'} bg-[#0d0d0d] border-r border-white/10 flex flex-col justify-between shrink-0 transition-all duration-300 z-30`}>
+        <div>
+          <div className="h-20 border-b border-white/10 px-5 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full border border-luxury-gold/50 bg-black overflow-hidden flex items-center justify-center p-0.5 shrink-0">
+              <img src="/ds_logo_circle.png" alt="DS Logo" className="w-full h-full object-cover" />
+            </div>
+            {sidebarOpen && (
+              <div className="min-w-0">
+                <span className="font-serif text-lg tracking-wider uppercase text-luxury-ivory font-medium block truncate">DS Studio</span>
+                <span className="text-[9px] uppercase tracking-widest text-luxury-gold block truncate">
+                  Client • {booking?.booking_number || 'BK-2026-089'}
                 </span>
               </div>
-            </div>
+            )}
+          </div>
 
-            <nav className="hidden lg:flex items-center space-x-6 text-xs uppercase tracking-[0.16em] font-medium text-luxury-champagne/80">
-              {(['overview', 'timeline', 'schedule', 'gallery', 'album', 'payments', 'documents'] as const).map((tab) => (
+          <nav aria-label="Client Portal Navigation" className="py-6 px-3 space-y-1 text-xs">
+            {[
+              { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+              { id: 'timeline', label: '17-Stage Timeline', icon: GitCommit },
+              { id: 'schedule', label: 'Events Schedule', icon: Calendar },
+              { id: 'gallery', label: 'Client Gallery', icon: ImageIcon, count: gallery.length },
+              { id: 'album', label: 'Album Proofing', icon: BookOpen, count: albumSpreads.length },
+              { id: 'payments', label: 'Payments & Ledger', icon: CreditCard },
+              { id: 'documents', label: 'Documents', icon: FileText },
+              { id: 'notifications', label: 'Notifications', icon: Bell },
+              { id: 'profile', label: 'Client Profile', icon: User }
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
                 <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`py-6 transition-colors ${
-                    activeTab === tab
-                      ? 'text-luxury-gold border-b-2 border-luxury-gold'
-                      : 'hover:text-luxury-gold'
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleTabChange(item.id as any)}
+                  className={`w-full flex items-center justify-between px-3 py-3 rounded-r transition-colors ${
+                    activeTab === item.id
+                      ? 'bg-luxury-gold/15 text-luxury-gold border-l-2 border-luxury-gold font-semibold'
+                      : 'text-luxury-champagne hover:text-white'
                   }`}
                 >
-                  {tab === 'overview' ? 'Overview' : tab.charAt(0).toUpperCase() + tab.slice(1)}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Icon className="w-4 h-4 shrink-0" />
+                    {sidebarOpen && <span className="truncate">{item.label}</span>}
+                  </div>
+                  {sidebarOpen && item.count !== undefined && (
+                    <span className="bg-luxury-gold/20 text-luxury-gold px-1.5 py-0.5 rounded text-[10px] font-bold">
+                      {item.count}
+                    </span>
+                  )}
                 </button>
-              ))}
-            </nav>
+              );
+            })}
+          </nav>
+        </div>
 
-            <a href="https://wa.me/919942619744" target="_blank" rel="noreferrer" className="px-4 py-2 bg-[#25D366] text-black text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 shadow">
+        {sidebarOpen && (
+          <div className="p-4 border-t border-white/10 bg-[#0a0a0a] space-y-3">
+            <div className="flex items-center gap-3">
+              <img
+                src={currentUser?.avatar || '/images/gallery/g6.jpg'}
+                alt={booking.customer?.full_name || currentUser?.full_name || 'Client'}
+                className="w-9 h-9 rounded-full object-cover border border-luxury-gold/50 shrink-0"
+              />
+              <div className="overflow-hidden">
+                <div className="text-xs font-semibold text-luxury-ivory truncate">
+                  {booking.customer?.full_name || currentUser?.full_name || 'Patron'}
+                </div>
+                <div className="text-[10px] text-luxury-gold uppercase tracking-wider">
+                  {currentUser?.role === 'CLIENT' ? 'Client Vault' : 'Admin Preview'}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center justify-between text-xs pt-2 border-t border-white/5">
+              <Link to="/" className="text-luxury-champagne/70 hover:text-luxury-gold text-[11px] transition-colors">
+                &larr; Back to Website
+              </Link>
+              <button
+                type="button"
+                onClick={() => { logout(); navigate('/login'); }}
+                className="text-luxury-champagne/60 hover:text-red-400 flex items-center gap-1 text-[11px] transition-colors"
+              >
+                <LogOut className="w-3 h-3" /> Sign Out
+              </button>
+            </div>
+          </div>
+        )}
+      </aside>
+
+      {/* MAIN WRAPPER */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+        {/* Top Bar */}
+        <header className="h-20 bg-[#0b0b0b] border-b border-white/10 px-6 sm:px-10 flex items-center justify-between sticky top-0 z-20">
+          <div className="flex items-center gap-4 min-w-0">
+            <button
+              type="button"
+              aria-label="Toggle sidebar"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="p-2 text-luxury-champagne hover:text-white shrink-0"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="hidden sm:block truncate">
+              <div className="text-[10px] uppercase tracking-[0.2em] text-luxury-gold font-medium">
+                Private Client Portal
+              </div>
+              <div className="text-xs text-luxury-champagne/80 truncate">
+                {booking?.booking_number} • {booking?.package?.name || booking?.event_type}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <a
+              href="https://wa.me/919942619744"
+              target="_blank"
+              rel="noreferrer"
+              className="px-4 py-2 bg-[#25D366] hover:bg-[#20ba5a] text-black text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 shadow transition-colors"
+            >
               <MessageCircle className="w-4 h-4" />
-              <span className="hidden sm:inline">Concierge Support</span>
+              <span className="hidden sm:inline">Chat on WhatsApp</span>
             </a>
           </div>
-        </div>
+        </header>
 
-        {/* Mobile Tabs */}
-        <div className="lg:hidden border-t border-white/10 px-4 py-2.5 overflow-x-auto flex items-center space-x-4 text-xs uppercase tracking-wider text-luxury-champagne">
-          {(['overview', 'timeline', 'schedule', 'gallery', 'album', 'payments', 'documents'] as const).map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`whitespace-nowrap ${activeTab === tab ? 'text-luxury-gold font-bold' : ''}`}
-            >
-              {tab.toUpperCase()}
-            </button>
-          ))}
-        </div>
-      </header>
-
-      {/* PORTAL MAIN CONTENT */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
-        {/* OVERVIEW TAB */}
+        {/* PORTAL MAIN CONTENT */}
+        <main className="p-6 sm:p-10 space-y-10 flex-1">
+        {/* OVERVIEW / BOOKINGS TAB */}
         {activeTab === 'overview' && (
           <div className="space-y-10">
             {/* Welcome Banner */}
@@ -188,32 +446,38 @@ export const ClientPortalPage: React.FC = () => {
                 <div>
                   <div className="inline-flex items-center gap-2 px-3 py-1 bg-luxury-gold/15 border border-luxury-gold/40 text-[11px] uppercase tracking-widest text-luxury-gold mb-3 font-medium">
                     <span className="w-2 h-2 rounded-full bg-luxury-gold animate-pulse"></span>
-                    <span>Live Supabase Connected • Stage 09 Ready</span>
+                    <span>
+                      Live Supabase Connected • {currentStage ? `Stage ${String(currentStage.stage_number).padStart(2, '0')}: ${currentStage.stage_name}` : `${booking.booking_status}`}
+                    </span>
                   </div>
                   <h2 className="font-serif text-3xl sm:text-5xl text-luxury-ivory font-normal">
-                    Welcome, <span className="text-luxury-gold italic">{booking?.customer?.full_name || 'Radhika & Vikram'}</span>
+                    Welcome, <span className="text-luxury-gold italic">{booking.customer?.full_name || 'Patron'}</span>
                   </h2>
                   <p className="text-xs sm:text-sm text-luxury-champagne/80 font-light mt-2 max-w-2xl">
-                    Your celebration is <strong>30 days away</strong>. Sun-path analysis and venue scouting at Srirangam Riverfront has been synchronized.
+                    {countdownDays !== null
+                      ? <>Your celebration is <strong>{countdownDays} days away</strong> at {booking.venue}.</>
+                      : <>Celebration schedule: <strong>{booking.event_dates}</strong> at {booking.venue}.</>}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3 bg-black/60 border border-white/10 p-4 shrink-0">
-                  <div className="text-center px-3">
-                    <div className="font-serif text-3xl text-luxury-gold font-light">30</div>
-                    <div className="text-[9px] uppercase tracking-widest text-luxury-champagne/60">Days</div>
+                {countdownDays !== null && (
+                  <div className="flex items-center gap-3 bg-black/60 border border-white/10 p-4 shrink-0">
+                    <div className="text-center px-3">
+                      <div className="font-serif text-3xl text-luxury-gold font-light">{countdownDays}</div>
+                      <div className="text-[9px] uppercase tracking-widest text-luxury-champagne/60">Days</div>
+                    </div>
+                    <span className="text-xl text-white/20">:</span>
+                    <div className="text-center px-3">
+                      <div className="font-serif text-3xl text-luxury-gold font-light">{countdownHours}</div>
+                      <div className="text-[9px] uppercase tracking-widest text-luxury-champagne/60">Hours</div>
+                    </div>
+                    <span className="text-xl text-white/20">:</span>
+                    <div className="text-center px-3">
+                      <div className="font-serif text-3xl text-luxury-gold font-light">{countdownMins}</div>
+                      <div className="text-[9px] uppercase tracking-widest text-luxury-champagne/60">Mins</div>
+                    </div>
                   </div>
-                  <span className="text-xl text-white/20">:</span>
-                  <div className="text-center px-3">
-                    <div className="font-serif text-3xl text-luxury-gold font-light">14</div>
-                    <div className="text-[9px] uppercase tracking-widest text-luxury-champagne/60">Hours</div>
-                  </div>
-                  <span className="text-xl text-white/20">:</span>
-                  <div className="text-center px-3">
-                    <div className="font-serif text-3xl text-luxury-gold font-light">22</div>
-                    <div className="text-[9px] uppercase tracking-widest text-luxury-champagne/60">Mins</div>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
 
@@ -255,8 +519,8 @@ export const ClientPortalPage: React.FC = () => {
                   <span>Assigned Master Lead</span>
                   <Camera className="w-4 h-4 text-luxury-gold" />
                 </div>
-                <div className="font-serif text-2xl text-luxury-ivory font-medium">Arjun K.</div>
-                <div className="text-[11px] text-luxury-champagne/60 mt-1">Lead Director + 7 Crew Members</div>
+                <div className="font-serif text-2xl text-luxury-ivory font-medium">{booking.assigned_team || 'Arjun K. & Senior Crew'}</div>
+                <div className="text-[11px] text-luxury-champagne/60 mt-1">Assigned Production Squad</div>
               </div>
             </div>
 
@@ -265,15 +529,20 @@ export const ClientPortalPage: React.FC = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-serif text-2xl text-luxury-ivory">Production Status</h3>
-                  <p className="text-xs text-luxury-champagne/70 font-light mt-0.5">Stage 9 of 17 • 53% Project Milestones Completed</p>
+                  <p className="text-xs text-luxury-champagne/70 font-light mt-0.5">
+                    {completedStages} of {totalStages} Stages Completed • {progressPercent}% Project Milestones Completed
+                  </p>
                 </div>
-                <button onClick={() => setActiveTab('timeline')} className="text-xs text-luxury-gold hover:underline flex items-center gap-1 font-medium">
-                  View Full 17 Stages <ArrowRight className="w-3.5 h-3.5" />
+                <button onClick={() => handleTabChange('timeline')} className="text-xs text-luxury-gold hover:underline flex items-center gap-1 font-medium">
+                  View Full {totalStages} Stages <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
               <div className="w-full bg-[#1b1b1b] h-3 rounded-full overflow-hidden border border-white/10">
-                <div className="bg-gradient-to-r from-luxury-goldDark via-luxury-gold to-luxury-goldLight h-full rounded-full w-[53%] transition-all duration-500"></div>
+                <div
+                  className="bg-gradient-to-r from-luxury-goldDark via-luxury-gold to-luxury-goldLight h-full rounded-full transition-all duration-500"
+                  style={{ width: `${progressPercent}%` }}
+                ></div>
               </div>
 
               {/* YouTube Live Stream */}
@@ -290,11 +559,12 @@ export const ClientPortalPage: React.FC = () => {
                     <span className="text-[11px] font-mono bg-black/60 px-2 py-1 text-luxury-gold border border-white/10">
                       {booking?.live_stream_url || 'https://youtube.com/live/ds-radhika-vikram-2026'}
                     </span>
-                    <button 
-                      onClick={() => { navigator.clipboard.writeText(booking?.live_stream_url || ''); alert('Copied stream URL!'); }} 
+                    <button
+                      type="button"
+                      onClick={handleCopyStreamLink}
                       className="text-[10px] uppercase tracking-wider text-luxury-gold hover:underline"
                     >
-                      Copy Link
+                      {copiedStream ? 'Copied!' : 'Copy Link'}
                     </button>
                   </div>
                 </div>
@@ -369,6 +639,11 @@ export const ClientPortalPage: React.FC = () => {
               <h2 className="font-serif text-3xl text-luxury-ivory">Event Schedule & Coverage Logistics</h2>
             </div>
 
+            {events.length === 0 ? (
+              <div className="glass-card p-8 text-center text-xs text-luxury-champagne/60">
+                No event schedule entries added for this booking yet.
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {events.map((evt) => (
                 <div key={evt.id} className="glass-card p-6 flex flex-col justify-between border-t-2 border-t-luxury-gold">
@@ -387,6 +662,7 @@ export const ClientPortalPage: React.FC = () => {
                 </div>
               ))}
             </div>
+            )}
           </div>
         )}
 
@@ -398,11 +674,26 @@ export const ClientPortalPage: React.FC = () => {
                 <span className="text-[11px] uppercase tracking-[0.25em] text-luxury-gold font-medium block">Archival Vault</span>
                 <h2 className="font-serif text-3xl text-luxury-ivory">Client Photography Gallery</h2>
               </div>
-              <button onClick={() => alert('Generating high-res ZIP package...')} className="px-4 py-2 border border-luxury-gold text-luxury-gold text-xs uppercase tracking-wider hover:bg-luxury-gold hover:text-black transition-colors flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  triggerTextDownload(
+                    `DS_Gallery_${booking.booking_number}.txt`,
+                    `DS Photography Studio - Gallery Selection\nBooking: ${booking.booking_number}\n\n` +
+                      gallery.map((g, i) => `${i + 1}. ${g.title} (${g.storage_path})`).join('\n')
+                  )
+                }
+                className="px-4 py-2 border border-luxury-gold text-luxury-gold text-xs uppercase tracking-wider hover:bg-luxury-gold hover:text-black transition-colors flex items-center gap-2"
+              >
                 <Download className="w-4 h-4" /> Download Selected High-Res
               </button>
             </div>
 
+            {gallery.length === 0 ? (
+              <div className="glass-card p-8 text-center text-xs text-luxury-champagne/60">
+                Your archival gallery images will appear here once uploaded by the studio team.
+              </div>
+            ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {gallery.map((img) => (
                 <div key={img.id} className="glass-card group overflow-hidden relative aspect-[4/5]">
@@ -417,6 +708,7 @@ export const ClientPortalPage: React.FC = () => {
                 </div>
               ))}
             </div>
+            )}
           </div>
         )}
 
@@ -428,6 +720,11 @@ export const ClientPortalPage: React.FC = () => {
               <h2 className="font-serif text-3xl text-luxury-ivory">Italian Leather Album Proofing</h2>
             </div>
 
+            {albumSpreads.length === 0 ? (
+              <div className="glass-card p-8 text-center text-xs text-luxury-champagne/60">
+                No album proofing spreads are ready for this booking yet.
+              </div>
+            ) : (
             <div className="space-y-8">
               {albumSpreads.map((spread) => (
                 <div key={spread.id} className="glass-card p-6 sm:p-8 space-y-4">
@@ -467,6 +764,7 @@ export const ClientPortalPage: React.FC = () => {
                 </div>
               ))}
             </div>
+            )}
           </div>
         )}
 
@@ -478,10 +776,89 @@ export const ClientPortalPage: React.FC = () => {
                 <span className="text-[11px] uppercase tracking-[0.25em] text-luxury-gold font-medium block">Financial Ledger</span>
                 <h2 className="font-serif text-3xl text-luxury-ivory">Invoices, Receipts & Installments</h2>
               </div>
-              <a href="https://wa.me/919942619744" target="_blank" rel="noreferrer" className="px-4 py-2 bg-luxury-gold text-black text-xs font-semibold uppercase tracking-wider hover:bg-luxury-goldLight transition-colors flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openInstallmentModal()}
+                disabled={Math.max(0, Number(booking.total_amount) - Number(booking.paid_amount)) <= 0}
+                className="px-4 py-2 bg-luxury-gold text-black text-xs font-semibold uppercase tracking-wider hover:bg-luxury-goldLight transition-colors flex items-center gap-2 disabled:opacity-50"
+              >
                 <CreditCard className="w-4 h-4" /> Make An Installment
-              </a>
+              </button>
             </div>
+
+            {/* Balance Summary Strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="glass-card p-4">
+                <div className="text-[10px] uppercase tracking-wider text-luxury-champagne/60">Total Package</div>
+                <div className="font-serif text-2xl text-luxury-ivory mt-1">₹{Number(booking.total_amount).toLocaleString('en-IN')}</div>
+              </div>
+              <div className="glass-card p-4">
+                <div className="text-[10px] uppercase tracking-wider text-luxury-champagne/60">Amount Paid</div>
+                <div className="font-serif text-2xl text-emerald-400 mt-1">₹{Number(booking.paid_amount).toLocaleString('en-IN')}</div>
+              </div>
+              <div className="glass-card p-4">
+                <div className="text-[10px] uppercase tracking-wider text-luxury-champagne/60">Outstanding Balance</div>
+                <div className="font-serif text-2xl text-luxury-gold mt-1">
+                  ₹{Math.max(0, Number(booking.total_amount) - Number(booking.paid_amount)).toLocaleString('en-IN')}
+                </div>
+              </div>
+            </div>
+
+            {/* Payment Installment Schedule */}
+            {installments.length > 0 && (
+              <div className="glass-card overflow-hidden">
+                <div className="px-4 py-3 border-b border-white/10 bg-white/5 flex items-center justify-between">
+                  <span className="text-[10px] uppercase tracking-widest text-luxury-gold font-semibold">Scheduled Payment Milestones</span>
+                  <span className="text-[11px] text-luxury-champagne/60">
+                    {installments.filter((i) => i.status === 'Paid').length} of {installments.length} Paid
+                  </span>
+                </div>
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-white/5 uppercase tracking-widest text-[10px] text-luxury-champagne/60 border-b border-white/10">
+                    <tr>
+                      <th className="p-4">Milestone</th>
+                      <th className="p-4">Due Date</th>
+                      <th className="p-4">Amount</th>
+                      <th className="p-4">Status</th>
+                      <th className="p-4 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5 text-luxury-champagne/90">
+                    {installments.map((inst) => (
+                      <tr key={inst.id} className="hover:bg-white/5 transition-colors">
+                        <td className="p-4 text-luxury-ivory font-medium">{inst.installment_name}</td>
+                        <td className="p-4">{inst.due_date || 'Upon Milestone'}</td>
+                        <td className="p-4 font-serif text-base text-luxury-ivory">₹{Number(inst.amount).toLocaleString('en-IN')}</td>
+                        <td className="p-4">
+                          <span className={`px-2.5 py-0.5 rounded text-[10px] uppercase tracking-wider font-medium border ${
+                            inst.status === 'Paid'
+                              ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                              : inst.status === 'Overdue'
+                              ? 'bg-rose-500/20 text-rose-400 border-rose-500/30'
+                              : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                          }`}>
+                            {inst.status}
+                          </span>
+                        </td>
+                        <td className="p-4 text-right">
+                          {inst.status !== 'Paid' ? (
+                            <button
+                              type="button"
+                              onClick={() => openInstallmentModal(inst)}
+                              className="px-3 py-1 bg-luxury-gold hover:bg-luxury-goldLight text-black text-[10px] font-semibold uppercase tracking-wider"
+                            >
+                              Pay Now
+                            </button>
+                          ) : (
+                            <span className="text-[10px] text-emerald-400">Paid</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
             <div className="glass-card overflow-hidden">
               <table className="w-full text-left text-xs">
@@ -538,7 +915,17 @@ export const ClientPortalPage: React.FC = () => {
                     </div>
                   </div>
                 </div>
-                <button onClick={() => alert('Downloading contract...')} className="p-2 border border-white/20 hover:border-luxury-gold text-luxury-champagne hover:text-white transition-colors">
+                <button
+                  type="button"
+                  aria-label="Download Master Photography Agreement"
+                  onClick={() =>
+                    triggerTextDownload(
+                      `DS_Contract_${booking.booking_number}.txt`,
+                      `DS PHOTOGRAPHY STUDIO - MASTER PHOTOGRAPHY AGREEMENT\nBooking: ${booking.booking_number}\nClient: ${booking.customer?.full_name || ''}\nEvent Dates: ${booking.event_dates}\nVenue: ${booking.venue}\nTotal Investment: ₹${Number(booking.total_amount).toLocaleString('en-IN')}\nStatus: ${booking.contract_status}\n`
+                    )
+                  }
+                  className="p-2 border border-white/20 hover:border-luxury-gold text-luxury-champagne hover:text-white transition-colors"
+                >
                   <Download className="w-4 h-4" />
                 </button>
               </div>
@@ -556,21 +943,236 @@ export const ClientPortalPage: React.FC = () => {
                     </div>
                   </div>
                 </div>
-                <button onClick={() => alert('Downloading invoice...')} className="p-2 border border-white/20 hover:border-luxury-gold text-luxury-champagne hover:text-white transition-colors">
+                <button
+                  type="button"
+                  aria-label="Download Tax Invoice and Receipts"
+                  onClick={() =>
+                    triggerTextDownload(
+                      `DS_Invoice_${booking.booking_number}.txt`,
+                      `DS PHOTOGRAPHY STUDIO - TAX INVOICE & RECEIPTS\nBooking: ${booking.booking_number}\nClient: ${booking.customer?.full_name || ''}\nTotal: ₹${Number(booking.total_amount).toLocaleString('en-IN')}\nPaid: ₹${Number(booking.paid_amount).toLocaleString('en-IN')}\n` +
+                        payments.map((p) => `- ${p.receipt_number}: ₹${Number(p.amount).toLocaleString('en-IN')} (${p.payment_method})`).join('\n')
+                    )
+                  }
+                  className="p-2 border border-white/20 hover:border-luxury-gold text-luxury-champagne hover:text-white transition-colors"
+                >
                   <Download className="w-4 h-4" />
+                </button>
+              </div>
+
+              {approvedQuotation && (
+                <div className="glass-card p-6 md:col-span-2 space-y-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-start gap-4">
+                      <div className="w-10 h-10 rounded bg-luxury-gold/15 border border-luxury-gold/40 flex items-center justify-center text-luxury-gold">
+                        <FileText className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h4 className="font-serif text-lg text-luxury-ivory">
+                          Approved Studio Quotation ({approvedQuotation.quotation_number})
+                        </h4>
+                        <p className="text-xs text-luxury-champagne/60 font-light mt-0.5">
+                          Final Package Investment: ₹{Number(approvedQuotation.final_amount).toLocaleString('en-IN')} • Status: {approvedQuotation.status}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label="Save Approved Quotation as PDF"
+                        onClick={() => openQuotationPdfPrint(approvedQuotation)}
+                        className="px-3 py-1.5 border border-luxury-gold text-luxury-gold hover:bg-luxury-gold hover:text-black text-[11px] uppercase tracking-wider font-semibold transition-colors"
+                      >
+                        Save PDF
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Download Approved Quotation"
+                        onClick={() => downloadQuotationDocument(approvedQuotation)}
+                        className="p-2 border border-white/20 hover:border-luxury-gold text-luxury-champagne hover:text-white transition-colors"
+                      >
+                        <Download className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="border-t border-white/10 pt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-luxury-champagne/80">
+                    {approvedQuotation.line_items.map((li) => (
+                      <div key={li.id} className="flex justify-between bg-white/5 px-3 py-2">
+                        <span>{li.title}</span>
+                        <span className="font-mono text-luxury-ivory">₹{Number(li.total).toLocaleString('en-IN')}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* NOTIFICATIONS TAB */}
+        {activeTab === 'notifications' && (
+          <div className="space-y-6">
+            <div className="pb-6 border-b border-white/10">
+              <span className="text-[11px] uppercase tracking-[0.25em] text-luxury-gold font-medium block">Studio Announcements</span>
+              <h2 className="font-serif text-3xl text-luxury-ivory">Client Alerts & Notifications</h2>
+            </div>
+            <div className="space-y-4">
+              <div className="glass-card p-5 border-l-4 border-l-luxury-gold flex items-start gap-4">
+                <Bell className="w-5 h-5 text-luxury-gold shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="font-serif text-lg text-luxury-ivory">Venue Sun-Path Scouting Completed</h4>
+                  <p className="text-xs text-luxury-champagne/70 font-light mt-1">Lead Photographer Arjun K. scouted Srirangam Riverfront courtyard. 3500K warm fills confirmed for Sangeet evening.</p>
+                  <span className="text-[10px] text-luxury-champagne/50 mt-2 block">15 Nov 2026</span>
+                </div>
+              </div>
+              <div className="glass-card p-5 border-l-4 border-l-emerald-500 flex items-start gap-4">
+                <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="font-serif text-lg text-luxury-ivory">Installment Receipt Issued (₹1,00,000)</h4>
+                  <p className="text-xs text-luxury-champagne/70 font-light mt-1">Pre-event payment processed and logged into accounts ledger. Receipt DS-REC-2026-079 generated.</p>
+                  <span className="text-[10px] text-luxury-champagne/50 mt-2 block">18 Nov 2026</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* PROFILE TAB */}
+        {activeTab === 'profile' && (
+          <div className="space-y-6">
+            <div className="pb-6 border-b border-white/10">
+              <span className="text-[11px] uppercase tracking-[0.25em] text-luxury-gold font-medium block">Account Details</span>
+              <h2 className="font-serif text-3xl text-luxury-ivory">Client Profile &amp; Preferences</h2>
+            </div>
+            <div className="glass-card p-8 max-w-2xl space-y-4">
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-luxury-champagne mb-1">Client / Patron Names</label>
+                <input type="text" readOnly value={booking.customer?.full_name || currentUser?.full_name || 'Patron'} className="w-full bg-[#161616] border border-white/10 p-3 text-xs text-luxury-ivory" />
+              </div>
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-luxury-champagne mb-1">Registered Email</label>
+                <input type="text" readOnly value={booking.customer?.email || currentUser?.email || ''} className="w-full bg-[#161616] border border-white/10 p-3 text-xs text-luxury-ivory" />
+              </div>
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-luxury-champagne mb-1">Contact Phone</label>
+                <input type="text" readOnly value={booking.customer?.phone || currentUser?.phone || ''} className="w-full bg-[#161616] border border-white/10 p-3 text-xs text-luxury-ivory" />
+              </div>
+              <div className="pt-2 text-xs text-luxury-champagne/60">
+                To update registered details or family phone numbers, please contact our studio concierge on 99426 19744.
+              </div>
+              <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-4">
+                <Link
+                  to="/"
+                  className="text-xs text-luxury-champagne/75 hover:text-luxury-gold transition-colors"
+                >
+                  &larr; Back to Website
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => { logout(); navigate('/login'); }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 border border-white/15 text-xs text-luxury-champagne/80 hover:border-red-400/60 hover:text-red-400 transition-colors"
+                >
+                  <LogOut className="w-3.5 h-3.5" /> Sign Out
                 </button>
               </div>
             </div>
           </div>
         )}
       </main>
+      </div>
 
-      <footer className="bg-[#050505] border-t border-white/10 py-8 px-6 text-center text-xs text-luxury-champagne/50">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>DS Photography Studio • Dedicated Client Experience Concierge • Kattur, Trichy</div>
-          <div>Need Immediate Assistance? Call Studio Concierge: <a href="tel:9942619744" className="text-luxury-gold font-medium">99426 19744</a></div>
+      {/* CLIENT INSTALLMENT PAYMENT MODAL */}
+      {installmentModalOpen && booking && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#141414] border border-luxury-gold/40 p-6 sm:p-8 max-w-lg w-full space-y-6 shadow-2xl">
+            <div className="flex items-center justify-between pb-4 border-b border-white/10">
+              <div>
+                <span className="text-[10px] uppercase tracking-[0.25em] text-luxury-gold">Studio Payment Settlement</span>
+                <h3 className="font-serif text-2xl text-luxury-ivory">Make An Installment</h3>
+              </div>
+              <button type="button" onClick={() => setInstallmentModalOpen(false)} className="text-luxury-champagne hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {payMessage && (
+              <div className="p-3 bg-rose-500/15 border border-rose-500/40 text-xs text-rose-300">{payMessage}</div>
+            )}
+
+            <form onSubmit={handleClientInstallmentPayment} className="space-y-4">
+              {installments.some((i) => i.status !== 'Paid') && (
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-luxury-champagne mb-1.5">Select Milestone</label>
+                  <select
+                    value={payInstallmentId}
+                    onChange={(e) => {
+                      const id = e.target.value;
+                      setPayInstallmentId(id);
+                      const inst = installments.find((i) => i.id === id);
+                      if (inst) setPayAmount(String(inst.amount));
+                    }}
+                    className="w-full bg-[#1c1c1c] border border-white/15 p-3 text-xs text-luxury-ivory focus:border-luxury-gold focus:outline-none"
+                  >
+                    <option value="">Custom Installment Amount</option>
+                    {installments
+                      .filter((i) => i.status !== 'Paid')
+                      .map((inst) => (
+                        <option key={inst.id} value={inst.id}>
+                          {inst.installment_name} — ₹{Number(inst.amount).toLocaleString('en-IN')} {inst.due_date ? `(Due ${inst.due_date})` : ''}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-luxury-champagne mb-1.5">Amount (₹) *</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={Math.max(1, Number(booking.total_amount) - Number(booking.paid_amount))}
+                  required
+                  value={payAmount}
+                  onChange={(e) => setPayAmount(e.target.value)}
+                  className="w-full bg-[#1c1c1c] border border-white/15 p-3 text-xs text-luxury-ivory focus:border-luxury-gold focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-luxury-champagne mb-1.5">Payment Method *</label>
+                <select
+                  value={payMethod}
+                  onChange={(e) => setPayMethod(e.target.value as any)}
+                  className="w-full bg-[#1c1c1c] border border-white/15 p-3 text-xs text-luxury-ivory focus:border-luxury-gold focus:outline-none"
+                >
+                  <option value="UPI">UPI / GPay (99426 19744)</option>
+                  <option value="Bank Transfer">Bank Transfer (NEFT / IMPS / RTGS)</option>
+                  <option value="Card">Credit / Debit Card</option>
+                  <option value="Cash">Studio Cash Receipt</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-luxury-champagne mb-1.5">Transaction / UTR Reference (Optional)</label>
+                <input
+                  type="text"
+                  value={payRef}
+                  onChange={(e) => setPayRef(e.target.value)}
+                  placeholder="e.g. UPI Ref / UTR Number"
+                  className="w-full bg-[#1c1c1c] border border-white/15 p-3 text-xs text-luxury-ivory focus:border-luxury-gold focus:outline-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={paySubmitting}
+                className="w-full py-3.5 bg-luxury-gold hover:bg-luxury-goldLight text-black font-semibold uppercase tracking-wider text-xs transition-colors disabled:opacity-60"
+              >
+                {paySubmitting ? 'Recording Payment...' : 'Confirm Payment & Generate Receipt'}
+              </button>
+            </form>
+          </div>
         </div>
-      </footer>
+      )}
     </div>
   );
 };

@@ -7,5 +7,8 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,
     autoRefreshToken: true
+  },
+  global: {
+    fetch: (...args) => globalThis.fetch(...args)
   }
 });

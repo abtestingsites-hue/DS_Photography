@@ -1,6 +1,5 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../../tailwind.config.js";
 
 ::selection {
   background-color: #D4AF37;
@@ -46,21 +45,4 @@ body {
   background: rgba(10, 10, 10, 0.90);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-}
-
-.glass-card {
-  background: rgba(22, 22, 22, 0.7);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-}
-.glass-card:hover {
-  border-color: rgba(212, 175, 55, 0.4);
-}
-
-@keyframes redPulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.9); }
-}
-.live-pulse {
-  animation: redPulse 2s infinite ease-in-out;
 }
